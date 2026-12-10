@@ -10,21 +10,28 @@ Entry for the make.fun bounty [0/1 Knapsack Blitz: Fastest Solver Wins](https://
 
 `main.py` reads a batch of cases from `/input/<id>.in` and writes one answer
 line per case to `/output/<id>.out`. For each case it picks the cheapest exact
-method the case's bound allows:
+route:
 
 - **All fit** — total weight of the usable items is at most `W`: the answer is
   their total value.
-- **Meet in the middle** — `n <= 30`: subset sums of both halves, pruned to the
-  nondominated frontier, combined with binary search (pairs that fill `W`
-  exactly are included).
-- **DP over capacities** — `n * W <= 2,000,000`: classic 0/1 DP with a
-  list-comprehension inner step.
-- **DP over values** — `n * total value <= 2,000,000`: DP for the minimum
-  weight per value, then the largest value whose weight fits.
+- **Branch and bound** — items sorted by value density (order verified by
+  exact cross-multiplication), DFS with a fractional-knapsack upper bound
+  under a node budget. If the budget runs out, the case falls through to a
+  bound-guaranteed method below; the budget bounds wasted work, never
+  correctness.
+- **Packed-integer DP over capacities** — the whole DP row lives in one big
+  integer, one guard-bit field per capacity; each item is a shift, a packed
+  add, and a fieldwise max in C big-int arithmetic. Used directly for tiny
+  cases and as the `n * W <= 2,000,000` fallback.
+- **Packed-integer DP over values** — same packing, fieldwise minimum weight
+  per value; the `n * total value <= 2,000,000` fallback.
+- **Meet in the middle** — `n <= 30` fallback: nondominated frontiers of both
+  halves combined with binary search (pairs that fill `W` exactly included).
 
-A Pareto-frontier DP stands by as a fallback. Items heavier than `W` and
-zero-value items are dropped up front; parsing is a single bulk
-`map(int, data.split())`.
+Large narrow-capacity cases first keep only the top `floor(W/w)` values of
+each weight `w`. Items heavier than `W` and zero-value items are dropped up
+front; parsing is a single bulk `map(int, data.split())` with sliced
+weight/value columns.
 
 ## Run
 
